@@ -38,6 +38,7 @@ const {
   mergeLogFuer,
   glsSendung,
   glsAnAmazonAngleichen,
+  amazonLieferungen,
 } = require('./lib/chris76e');
 // Amazon: liegt die letzte Anmeldung weniger als so viele Minuten zurück (Start/Knopf), meldet der Abruf nicht noch einmal an
 const AMZ_ANMELDUNG_MIN = 5;
@@ -3052,6 +3053,11 @@ class Parcel extends utils.Adapter {
         }
         if (!element.id && orderId) {
           element.id = orderId;
+          // geteilte Bestellung ohne Trackingnummer: jede Lieferung eigene id, sonst fallen sie zu einer zusammen (Fork chris76e)
+          const shipmentId = qs.parse(order.url).shipmentId;
+          if (order.lieferungen > 1 && shipmentId) {
+            element.id = orderId + '_' + shipmentId;
+          }
         }
         this.log.debug(JSON.stringify(element));
         amzResult.sendungen.push(element);
@@ -3117,24 +3123,9 @@ class Parcel extends utils.Adapter {
             '.a-fixed-right-grid-col.a-col-left .a-fixed-left-grid-col.a-col-right div:first-child .a-link-normal',
           );
           const desc = descHandle ? descHandle.textContent.replace(/\n */g, '') : '';
-          let url = order.querySelector('.track-package-button a')
-            ? order.querySelector('.track-package-button a').getAttribute('href')
-            : '';
-          if (!url) {
-            const allLinks = order.querySelectorAll('.a-button-inner a');
-            for (const link of allLinks) {
-              if (link.textContent.includes('Lieferung verfolgen')) {
-                url = link.getAttribute('href');
-              }
-            }
-          }
-          if (!url) {
-            url = order.querySelector('.yohtmlc-shipment-level-connections .a-button-inner a')
-              ? order.querySelector('.yohtmlc-shipment-level-connections .a-button-inner a').getAttribute('href')
-              : '';
-          }
-          if (url) {
-            elements.push({ desc: desc, url: url });
+          // alle Lieferungen der Bestellung (geteilte Bestellung = mehrere Links), lib/chris76e.js
+          for (const l of amazonLieferungen(order, desc)) {
+            elements.push(l);
           }
         }
         return elements;
