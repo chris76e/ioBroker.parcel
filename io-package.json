@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "parcel",
-    "version": "0.3.3-chris76e.14",
+    "version": "0.3.3-chris76e.15",
     "news": {
+      "0.3.3-chris76e.15": {
+        "en": "Amazon: every package now carries the names of all items it contains (attribute artikel)",
+        "de": "Amazon: Jede Lieferung enthält jetzt die Namen aller Artikel darin (Attribut artikel)"
+      },
       "0.3.3-chris76e.14": {
         "en": "Amazon: orders split into several deliveries now show every delivery (previously only the first one, e.g. the package out for delivery was missing)",
         "de": "Amazon: In mehrere Lieferungen geteilte Bestellungen zeigen jetzt jede Lieferung (bisher nur die erste, z. B. fehlte das Paket in Zustellung)"

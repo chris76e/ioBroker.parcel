@@ -3051,6 +3051,10 @@ class Parcel extends utils.Adapter {
         if (!element.name && orderId) {
           element.name = orderId;
         }
+        // alle Artikelnamen der Lieferung (Fork chris76e), z. B. für "Schuhlöffel + Türstopper"
+        if (Array.isArray(order.artikel) && order.artikel.length) {
+          element.artikel = order.artikel;
+        }
         if (!element.id && orderId) {
           element.id = orderId;
           // geteilte Bestellung ohne Trackingnummer: jede Lieferung eigene id, sonst fallen sie zu einer zusammen (Fork chris76e)

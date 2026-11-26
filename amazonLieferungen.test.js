@@ -16,7 +16,12 @@ describe('Amazon: Lieferungen je Bestellung (Fork chris76e)', () => {
   it('eine Lieferung: wie bisher, Name der Bestellung', () => {
     const r = amazonLieferungen(karte(lieferung('SHIP1', 'Türstopper')), 'Bestellname');
     expect(r).to.deep.equal([
-      { desc: 'Bestellname', url: '/progress-tracker/package?orderId=302-0000000-0000000&shipmentId=SHIP1&packageIndex=0', lieferungen: 1 },
+      {
+        desc: 'Bestellname',
+        url: '/progress-tracker/package?orderId=302-0000000-0000000&shipmentId=SHIP1&packageIndex=0',
+        lieferungen: 1,
+        artikel: ['Türstopper'],
+      },
     ]);
   });
   it('geteilte Bestellung (echter Fall 26.11.2026): beide Lieferungen mit eigenem Artikelnamen', () => {
@@ -41,6 +46,17 @@ describe('Amazon: Lieferungen je Bestellung (Fork chris76e)', () => {
     const html =
       '<span class="track-package-button"><a href="/pt?shipmentId=A">x</a></span><span class="track-package-button"><a href="/pt?shipmentId=B">x</a></span>';
     expect(amazonLieferungen(karte(html), 'Best').map((l) => l.desc)).to.deep.equal(['Best', 'Best']);
+  });
+  it('mehrere Artikel in einer Lieferung: alle Namen, ohne Doppelte (Bild- und Textlink)', () => {
+    const box = (sid, titel) => `
+      <div class="delivery-box">
+        ${titel.map((t) => `<div class="yohtmlc-item"><a class="a-link-normal" href="/dp/${t}"><img></a><a class="a-link-normal" href="/dp/${t}">${t}</a></div>`).join('')}
+        <span class="track-package-button"><a href="/pt?orderId=1&shipmentId=${sid}">Lieferung verfolgen</a></span>
+      </div>`;
+    const r = amazonLieferungen(karte(box('A', ['T-Shirt']) + box('B', ['Schuhlöffel', 'Türstopper'])), 'X');
+    expect(r.map((l) => l.artikel)).to.deep.equal([['T-Shirt'], ['Schuhlöffel', 'Türstopper']]);
+    const eine = amazonLieferungen(karte(box('A', ['Eins', 'Zwei'])), 'Eins');
+    expect(eine[0].artikel).to.deep.equal(['Eins', 'Zwei']);
   });
   it('keine Links: leer', () => {
     expect(amazonLieferungen(karte('<div>nichts</div>'), 'X')).to.deep.equal([]);
