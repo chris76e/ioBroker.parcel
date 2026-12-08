@@ -44,6 +44,7 @@ const {
 const AMZ_ANMELDUNG_MIN = 5;
 // Wartezeit bis zum nächsten Abruf der Briefankündigung nach einem DHL-Fehler
 const BRIEFE_PAUSE_MIN = 60;
+const { HermesLiveTracking } = require('./lib/hermesLiveTracking');
 
 const DHL_SSO_AUTHORIZE = 'https://login.dhl.de/af5f9bb6-27ad-4af4-9445-008e7a5cddb8/login/authorize';
 const DHL_APP_CLIENT_ID = '83471082-5c13-4fce-8dcb-19d2a3fca413';
@@ -116,6 +117,7 @@ class Parcel extends utils.Adapter {
     };
     this.tmpDir = tmpdir();
     this.requestClient = axios.create();
+    this.hermesLiveTracking = new HermesLiveTracking(this);
   }
 
   /**
@@ -124,6 +126,11 @@ class Parcel extends utils.Adapter {
   async onReady() {
     // Reset the connection indicator during startup
     this.setState('info.connection', false, true);
+    try {
+      await this.hermesLiveTracking.initialize();
+    } catch {
+      this.log.warn('Hermes live tracking could not initialize its ioBroker objects.');
+    }
     if (this.config.interval < 0.5) {
       this.log.info('Set interval to minimum 0.5');
       this.config.interval = 0.5;
@@ -2176,20 +2183,18 @@ class Parcel extends utils.Adapter {
             }
             if (id === 'hermes') {
               try {
-                if (res.data) {
-                  if (typeof res.data === 'string') {
-                    res.data = JSON.parse(res.data);
-                  }
-                  for (const parcel of res.data) {
-                    parcel.id = parcel.shipmentId || parcel.externalId;
-                  }
-                  data = { sendungen: res.data };
+                const shipments = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
+                if (!Array.isArray(shipments) || shipments.some((parcel) => !parcel || typeof parcel !== 'object' || Array.isArray(parcel))) {
+                  throw new Error('Invalid Hermes shipment list');
                 }
-              } catch (error) {
+                for (const parcel of shipments) {
+                  parcel.id = parcel.shipmentId || parcel.externalId;
+                }
+                data = { sendungen: shipments };
+                this.hermesLiveTracking.setShipments(shipments);
+              } catch {
                 this.log.warn('Hermes response incomplete cannot parse result');
-                this.log.debug(res.data);
-                this.log.debug(error);
-                data = { sendungen: [] };
+                return;
               }
             }
             const forceIndex = true;
@@ -3892,6 +3897,7 @@ class Parcel extends utils.Adapter {
    */
   async onUnload(callback) {
     try {
+      this.hermesLiveTracking?.stop();
       this.setState('info.connection', false, true);
       this.reLoginTimeout && clearTimeout(this.reLoginTimeout);
       this.refreshTokenTimeout && clearTimeout(this.refreshTokenTimeout);

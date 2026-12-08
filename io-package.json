@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "parcel",
-    "version": "0.3.3-chris76e.15",
+    "version": "0.3.3-chris76e.16",
     "news": {
+      "0.3.3-chris76e.16": {
+        "en": "Hermes: optional live tracking (remaining stops, vehicle position) taken from the Black-Thunder fork; enable it in the instance settings with your postal code",
+        "de": "Hermes: optionales Live-Tracking (restliche Stopps, Fahrzeugposition) aus dem Fork von Black-Thunder; in den Instanz-Einstellungen mit Postleitzahl einschalten"
+      },
       "0.3.3-chris76e.15": {
         "en": "Amazon: every package now carries the names of all items it contains (attribute artikel)",
         "de": "Amazon: Jede Lieferung enthält jetzt die Namen aller Artikel darin (Attribut artikel)"
@@ -237,6 +241,9 @@
     "glsActive": true,
     "upsActive": true,
     "hermesActive": true,
+    "hermesLiveTrackingActive": false,
+    "hermesLiveTrackingZipCode": "",
+    "hermesLiveTrackingInterval": 60,
     "t17Active": true,
     "t17ApiActive": true,
     "amzusername": "",
